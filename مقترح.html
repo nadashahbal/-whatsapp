@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مقترح توثيق الواتساب</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+ --green:#25D366; --green-dark:#128C7E;
+ --blue-v:#34B7F1;
+ --gold:#8B6914; --gold-light:#C9A84C;
+ --beige:#F5ECD7; --beige-dark:#E8D5B0; --beige-mid:#F0E0C0;
+ --text-dark:#2C1F0E; --text-mid:#5C4A2A; --text-light:#8B7355;
+ --white:#FFFFFF;
+ --bubble-out:#D9FDD3;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+ font-family:'Cairo',sans-serif;
+ min-height:100vh; color:var(--text-dark); overflow-x:hidden;
+ background: linear-gradient(160deg,#FDFAF4 0%,#F8F0E0 35%,#FBF6EC 70%,#FDFAF4 100%);
+}
+body::before {
+ content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+ background-image:
+ linear-gradient(rgba(139,105,20,0.025) 1px,transparent 1px),
+ linear-gradient(90deg,rgba(139,105,20,0.025) 1px,transparent 1px);
+ background-size:40px 40px;
+}
+
+/* NAV */
+nav {
+ display:flex; align-items:center; justify-content:space-between;
+ padding:0.85rem 2rem;
+ background:rgba(252,248,240,0.97); backdrop-filter:blur(16px);
+ border-bottom:1px solid rgba(139,105,20,0.2);
+ position:sticky; top:0; z-index:100; flex-wrap:wrap; gap:0.5rem;
+}
+.nav-logo { display:flex; align-items:center; gap:0.7rem; }
+.nav-logo img { width:32px; height:32px; object-fit:contain; }
+.nav-logo .t1 { font-size:0.95rem; font-weight:900; color:var(--text-dark); line-height:1.2; }
+.nav-logo .t2 { font-size:0.7rem; color:var(--text-light); }
+.nav-tabs { display:flex; gap:0.35rem; flex-wrap:wrap; }
+.nav-tab {
+ padding:0.38rem 0.9rem; border-radius:6px; font-size:0.78rem;
+ font-weight:600; cursor:pointer; transition:all 0.2s;
+ border:1px solid rgba(139,105,20,0.2);
+ color:var(--text-mid); background:rgba(255,255,255,0.45);
+ font-family:'Cairo',sans-serif;
+}
+.nav-tab.active { background:var(--gold); border-color:var(--gold); color:#fff; }
+.nav-tab:hover:not(.active) { border-color:var(--gold); color:var(--gold); }
+
+section { display:none; animation:fadeIn 0.3s ease; position:relative; z-index:1; overflow-x:hidden; }
+section.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+.section-header { text-align:center; padding:2.5rem 1.5rem 1.8rem; }
+.badge {
+ display:inline-block;
+ background:rgba(139,105,20,0.1); border:1px solid rgba(139,105,20,0.3);
+ color:var(--gold); padding:0.28rem 0.9rem; border-radius:4px;
+ font-size:0.74rem; font-weight:700; margin-bottom:0.7rem; letter-spacing:0.05em;
+}
+.section-header h2 { font-size:1.7rem; font-weight:900; color:var(--text-dark); margin-bottom:0.3rem; }
+.section-header p { color:var(--text-light); font-size:0.88rem; }
+
+.info-banner {
+ background:rgba(139,105,20,0.04); border:1px solid rgba(139,105,20,0.12);
+ border-radius:8px; padding:0.85rem 1.3rem; text-align:center;
+ margin:1.2rem auto; max-width:540px; font-size:0.82rem;
+ color:var(--text-mid); line-height:1.7;
+}
+.info-banner strong { color:var(--gold); }
+
+/* PHONE FRAME */
+/* Fixed width + natural height — no forced aspect ratio */
+.phone-frame {
+ width:200px; /* fixed realistic width */
+ border-radius:32px;
+ background:#111;
+ border:6px solid #2a2a2a;
+ box-shadow:0 20px 56px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,255,255,0.05);
+ overflow:hidden;
+ flex-shrink:0;
+ isolation:isolate; /* prevent badge bleeding outside frame */
+}
+.phone-status {
+ background:#0a0a0a; padding:0.3rem 0.9rem;
+ display:flex; justify-content:space-between; font-size:0.58rem; color:#888;
+}
+
+/* WA top bar */
+.wa-hdr {
+ background:#075E54; padding:0.55rem 0.65rem;
+ display:flex; align-items:center; gap:0.5rem; direction:ltr;
+}
+.wa-hdr-info { flex:1; direction:rtl; overflow:hidden; }
+.wa-hdr-name {
+ color:#fff; font-size:0.68rem; font-weight:700;
+ display:flex; align-items:center; gap:0.2rem; white-space:nowrap;
+}
+.wa-hdr-name .tick { color:var(--blue-v); font-size:0.62rem; }
+.wa-hdr-sub { color:rgba(255,255,255,0.65); font-size:0.54rem; }
+.wa-hdr-acts { color:rgba(255,255,255,0.75); font-size:0.78rem; display:flex; gap:0.55rem; }
+
+/* avatar */
+.av {
+ width:32px; height:32px; border-radius:50%;
+ overflow:hidden; flex-shrink:0; position:relative;
+ background:#444; display:flex; align-items:center; justify-content:center; font-size:1rem;
+}
+.av img { width:100%; height:100%; object-fit:cover; }
+/* bad phone header av — show full logo */
+.av.logo-av { background:#f0f2f5; }
+.av.logo-av img { object-fit:contain; }
+.av-vb {
+ position:absolute; bottom:-2px; right:-2px;
+ width:12px; height:12px; background:var(--blue-v);
+ border-radius:50%; display:flex; align-items:center; justify-content:center;
+ font-size:0.42rem; color:#fff; border:2px solid #075E54;
+}
+
+/* profile section */
+.wa-prof { background:#f0f2f5; padding:0.85rem; direction:rtl; }
+.wa-prof-top {
+ display:flex; flex-direction:column; align-items:center; gap:0.4rem;
+ padding-bottom:0.6rem; border-bottom:1px solid #ddd;
+ min-height:130px; justify-content:center;
+}
+.av-big {
+ width:68px; height:68px; border-radius:50%;
+ overflow:visible; position:relative;
+ background:#ddd; display:flex; align-items:center; justify-content:center;
+}
+.av-big img { width:100%; height:100%; object-fit:cover; }
+.av-big-vb { display:none; }
+.prof-name { font-size:0.8rem; font-weight:700; color:#111; display:flex; align-items:center; gap:0.2rem; text-align:center; }
+.prof-name .tick { color:var(--blue-v); }
+.prof-tag { font-size:0.54rem; background:#e8f5e9; color:#2e7d32; padding:0.1rem 0.4rem; border-radius:8px; font-weight:600; }
+.prof-num { font-size:0.56rem; color:#667; direction:ltr; }
+.info-row { display:flex; gap:0.4rem; padding:0.22rem 0; border-bottom:1px solid #eee; font-size:0.54rem; color:#333; align-items:center; }
+.info-row .lbl { color:#888; min-width:40px; flex-shrink:0; }
+.prof-footer { padding:0.55rem 0.4rem; font-size:0.5rem; text-align:center; font-weight:600; min-height:28px; }
+
+/* S1: COMPARE */
+.compare-grid {
+ display:flex; justify-content:center; align-items:flex-start;
+ gap:2.5rem; max-width:620px; margin:0 auto 2.5rem; padding:0 1.5rem;
+ flex-wrap:wrap;
+}
+.phone-wrapper { display:flex; flex-direction:column; align-items:center; gap:0.7rem; width:220px; }
+.phone-label { font-size:0.88rem; font-weight:700; padding:0.32rem 0.9rem; border-radius:6px; }
+.phone-label.bad { background:rgba(220,53,69,0.12); color:#c0392b; border:1px solid rgba(192,57,43,0.3); }
+.phone-label.good { background:rgba(37,211,102,0.12); color:#1e8449; border:1px solid rgba(37,211,102,0.3); }
+
+/* S2: CHANNEL */
+.channel-demo {
+ max-width:290px; margin:0 auto 2.5rem; padding:0 1rem;
+ display:flex; flex-direction:column; align-items:center; gap:1.5rem;
+ width:100%; box-sizing:border-box; overflow:hidden;
+}
+/* Channel uses white background */
+.ch-top {
+ background:#f0f2f5; padding:0.65rem 0.75rem;
+ display:flex; align-items:center; gap:0.6rem; direction:ltr;
+ border-bottom:1px solid #ddd;
+}
+.ch-av {
+ width:38px; height:38px; border-radius:50%; overflow:hidden;
+ position:relative; flex-shrink:0; background:#fff; padding:3px;
+ display:flex; align-items:center; justify-content:center;
+}
+.ch-av img { width:100%; height:100%; object-fit:contain; }
+.ch-av .v {
+ position:absolute; bottom:-2px; right:-2px;
+ width:13px; height:13px; background:var(--blue-v);
+ border-radius:50%; display:flex; align-items:center; justify-content:center;
+ font-size:0.46rem; color:#fff; border:2px solid #f0f2f5;
+}
+.ch-name { font-size:0.76rem; font-weight:700; color:#111; display:flex; align-items:center; gap:0.2rem; direction:rtl; }
+.ch-meta { font-size:0.55rem; color:#888; direction:rtl; }
+.ch-follow { font-size:0.65rem; color:var(--green-dark); font-weight:700; cursor:pointer; }
+/* WHITE channel posts area */
+.ch-posts { padding:0.6rem; display:flex; flex-direction:column; gap:0.5rem; background:#fff; }
+.ch-post { background:#f8f8f8; border-radius:8px; overflow:hidden; direction:rtl; border:1px solid #eee; }
+.post-img {
+ width:100%; height:72px;
+ display:flex; align-items:center; justify-content:center; font-size:1.5rem;
+}
+.post-body { padding:0.5rem 0.6rem; }
+.post-title { font-size:0.64rem; font-weight:700; color:#111; margin-bottom:0.18rem; }
+.post-text { font-size:0.54rem; color:#555; line-height:1.5; }
+.post-link {
+ display:block; background:rgba(37,211,102,0.1);
+ border:1px solid rgba(37,211,102,0.3); color:var(--green-dark);
+ padding:0.18rem 0.5rem; border-radius:5px; font-size:0.54rem;
+ margin-top:0.22rem; cursor:pointer;
+}
+.post-foot { display:flex; justify-content:space-between; margin-top:0.3rem; padding-top:0.22rem; border-top:1px solid #eee; font-size:0.49rem; color:#aaa; }
+
+/* S3: CHATBOT */
+/* Phone is narrow and natural — fixed width only */
+.flow-section {
+ max-width:860px; margin:0 auto 2.5rem; padding:0 1.5rem;
+ display:grid; grid-template-columns:240px 1fr; gap:2.5rem; align-items:start;
+}
+.flow-steps { display:flex; flex-direction:column; }
+.flow-step {
+ display:flex; gap:0.8rem; cursor:pointer; padding:0.7rem 0.8rem;
+ border-radius:8px; transition:background 0.2s; position:relative;
+}
+.flow-step:hover { background:rgba(139,105,20,0.06); }
+.flow-step.active {
+ background:rgba(139,105,20,0.08); border:1px solid rgba(139,105,20,0.2);
+}
+.step-num {
+ width:30px; height:30px; border-radius:50%; flex-shrink:0;
+ background:rgba(139,105,20,0.1); border:2px solid var(--gold);
+ color:var(--gold); display:flex; align-items:center; justify-content:center;
+ font-size:0.78rem; font-weight:700;
+}
+.flow-step.active .step-num { background:var(--gold); color:#fff; border-color:var(--gold); }
+.step-title { font-size:0.85rem; font-weight:700; color:var(--text-dark); margin-bottom:0.12rem; }
+.step-desc { font-size:0.72rem; color:var(--text-light); line-height:1.5; }
+.step-line { position:absolute; right:1.85rem; top:100%; width:2px; height:0.6rem; background:rgba(139,105,20,0.2); }
+
+/* chat — white background, natural phone width */
+.chat-phone-wrap { display:flex; justify-content:center; }
+.wa-chat { background:#ECE5DD; overflow-y:auto; max-height:420px; direction:ltr; }
+.chat-top {
+ background:#075E54; padding:0.52rem 0.65rem;
+ display:flex; align-items:center; gap:0.5rem; direction:ltr;
+ position:sticky; top:0;
+}
+.chat-msgs { padding:0.55rem; display:flex; flex-direction:column; gap:0.35rem; }
+.msg {
+ max-width:82%; padding:0.42rem 0.6rem; border-radius:8px;
+ font-size:0.62rem; line-height:1.5; direction:rtl;
+}
+.msg-in { background:#fff; align-self:flex-start; border-top-left-radius:2px; color:#111; box-shadow:0 1px 2px rgba(0,0,0,0.08); }
+.msg-out { background:var(--bubble-out); align-self:flex-end; border-top-right-radius:2px; color:#111; }
+.msg-time { font-size:0.46rem; color:#aaa; text-align:left; margin-top:0.15rem; }
+.msg-time.out { color:#7cad7c; }
+.msg-link {
+ display:block; background:rgba(37,211,102,0.1);
+ border:1px solid var(--green-dark); color:var(--green-dark);
+ padding:0.17rem 0.5rem; border-radius:5px; font-size:0.55rem; margin-top:0.22rem;
+}
+.qrs { display:flex; flex-wrap:wrap; gap:0.22rem; margin-top:0.28rem; }
+.qr {
+ background:transparent; border:1.5px solid var(--green-dark);
+ color:var(--green-dark); padding:0.2rem 0.5rem; border-radius:18px;
+ font-size:0.55rem; font-weight:600; cursor:pointer; transition:all 0.18s;
+ font-family:'Cairo',sans-serif;
+}
+.qr:hover,.qr.sel { background:var(--green-dark); color:#fff; }
+.typing { display:flex; align-items:center; gap:0.22rem; padding:0.35rem 0.55rem; background:#fff; border-radius:8px; align-self:flex-start; width:44px; }
+.dot { width:5px; height:5px; border-radius:50%; background:#aaa; animation:bounce 1.2s infinite; }
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+.flow-links {
+ margin-top:1.2rem; padding:0.9rem 1rem;
+ background:rgba(255,255,255,0.8); border:1px solid rgba(139,105,20,0.1);
+ border-radius:8px; font-size:0.76rem; color:var(--text-mid); line-height:1.9;
+}
+.flow-links .ttl { color:var(--gold); font-weight:700; margin-bottom:0.4rem; }
+
+/* S4: SUB-ACCOUNTS */
+.sub-section { max-width:940px; margin:0 auto 3rem; padding:0 1.5rem; }
+.org-chart { display:flex; flex-direction:column; align-items:center; }
+.main-acc {
+ background:linear-gradient(135deg,#8B6914,#C9A84C);
+ border:1px solid rgba(255,255,255,0.3); border-radius:12px;
+ padding:1rem 2.2rem; text-align:center; min-width:280px;
+ box-shadow:0 8px 32px rgba(139,105,20,0.25);
+}
+.main-acc .vl { color:rgba(255,255,255,0.9); font-size:0.85rem; }
+.main-acc .name { font-size:1rem; font-weight:700; color:#fff; margin:0.2rem 0; }
+.main-acc .meta { font-size:0.7rem; color:rgba(255,255,255,0.75); }
+.conn-v { width:2px; height:34px; background:linear-gradient(to bottom,rgba(139,105,20,0.5),rgba(139,105,20,0.1)); }
+.conn-h { width:100%; max-width:800px; height:1px; background:rgba(139,105,20,0.2); }
+.conn-row { display:flex; justify-content:space-around; width:100%; max-width:800px; }
+.conn-tick span { display:block; width:1px; height:26px; background:rgba(139,105,20,0.2); }
+.dept-grid {
+ display:grid; grid-template-columns:repeat(4,1fr);
+ gap:0.65rem; width:100%;
+}
+.dept-card {
+ background:rgba(255,255,255,0.9); border:1px solid rgba(139,105,20,0.1);
+ border-radius:10px; padding:0.8rem; transition:all 0.22s;
+}
+.dept-card:hover {
+ background:#fff; transform:translateY(-2px);
+ box-shadow:0 6px 18px rgba(139,105,20,0.12);
+ border-color:rgba(139,105,20,0.25);
+}
+.dept-icon { display:none; }
+.dept-name { font-size:0.7rem; font-weight:700; color:var(--text-dark); margin-bottom:0.22rem; line-height:1.4; }
+.dept-num { font-size:0.58rem; color:var(--text-light); font-family:monospace; margin-bottom:0.38rem; direction:ltr; text-align:left; unicode-bidi:plaintext; }
+.dept-users { display:flex; flex-wrap:wrap; gap:0.2rem; }
+.user-chip {
+ background:rgba(139,105,20,0.08); border:1px solid rgba(139,105,20,0.2);
+ border-radius:10px; padding:0.08rem 0.38rem; font-size:0.52rem; color:var(--gold);
+}
+.dept-features { margin-top:0.45rem; padding-top:0.35rem; border-top:1px solid rgba(139,105,20,0.08); }
+.feat { font-size:0.54rem; color:var(--text-light); margin-bottom:0.1rem; }
+
+ /* STEPS BANNER */
+ .steps-banner {
+ display:flex; align-items:center; justify-content:center;
+ gap:0; max-width:700px; margin:0 auto 2rem;
+ padding:0 1.5rem;
+ }
+ .step-box {
+ flex:1; padding:1rem 1.2rem; text-align:center;
+ position:relative; cursor:pointer; transition:all 0.2s;
+ }
+ .step-box.step1 {
+ background:linear-gradient(135deg,#8B6914,#C9A84C);
+ border-radius:10px 0 0 10px;
+ box-shadow:0 4px 16px rgba(139,105,20,0.25);
+ }
+ .step-box.step2 {
+ background:rgba(255,255,255,0.5);
+ border:1px solid rgba(139,105,20,0.25);
+ border-right:none;
+ border-radius:0 10px 10px 0;
+ border-right:1px solid rgba(139,105,20,0.25);
+ }
+ .step-box.step2.active-step {
+ background:linear-gradient(135deg,#8B6914,#C9A84C);
+ box-shadow:0 4px 16px rgba(139,105,20,0.25);
+ }
+ .step-arrow {
+ width:0; height:0;
+ border-top:28px solid transparent;
+ border-bottom:28px solid transparent;
+ border-left:18px solid #C9A84C;
+ flex-shrink:0; z-index:2;
+ }
+ .step-num-badge {
+ display:inline-flex; align-items:center; justify-content:center;
+ width:24px; height:24px; border-radius:50%;
+ background:rgba(255,255,255,0.3); color:#fff;
+ font-size:0.75rem; font-weight:900; margin-bottom:0.3rem;
+ }
+ .step-box.step2 .step-num-badge {
+ background:rgba(139,105,20,0.15); color:var(--gold);
+ }
+ .step-box.step2.active-step .step-num-badge {
+ background:rgba(255,255,255,0.3); color:#fff;
+ }
+ .step-box-title {
+ font-size:0.88rem; font-weight:700; color:#fff; display:block; margin-bottom:0.15rem;
+ }
+ .step-box.step2 .step-box-title { color:var(--gold); }
+ .step-box.step2.active-step .step-box-title { color:#fff; }
+ .step-box-desc {
+ font-size:0.72rem; color:rgba(255,255,255,0.85); display:block;
+ }
+ .step-box.step2 .step-box-desc { color:var(--text-light); }
+ .step-box.step2.active-step .step-box-desc { color:rgba(255,255,255,0.85); }
+ .step-current-label {
+ text-align:center; font-size:0.78rem; color:var(--text-light);
+ margin-bottom:0.5rem; font-weight:600;
+ }
+ .step-current-label span { color:var(--gold); }
+
+
+ /* Force both phones same height */
+ .compare-grid .phone-frame {
+ display: flex;
+ flex-direction: column;
+ }
+ .compare-grid .wa-prof {
+ flex: 1;
+ min-height: 280px;
+ }
+ /* Force phone-wrapper same width strictly */
+ .compare-grid .phone-wrapper {
+ width: 195px !important;
+ flex: 0 0 195px !important;
+ }
+ .compare-grid .phone-frame {
+ width: 195px !important;
+ }
+
+
+ .channel-explain {
+ max-width: 820px;
+ margin: 0 auto 3rem;
+ padding: 0 1.5rem;
+ display: flex;
+ flex-direction: column;
+ gap: 1.5rem;
+ }
+ .explain-card {
+ background: rgba(255,255,255,0.7);
+ border: 1px solid rgba(139,105,20,0.12);
+ border-radius: 12px;
+ padding: 1.3rem 1.5rem;
+ display: flex;
+ gap: 1rem;
+ align-items: flex-start;
+ }
+ .explain-icon {
+ font-size: 1.8rem;
+ flex-shrink: 0;
+ width: 48px;
+ text-align: center;
+ }
+ .explain-title {
+ font-size: 1rem;
+ font-weight: 700;
+ color: var(--text-dark);
+ margin-bottom: 0.4rem;
+ }
+ .explain-text {
+ font-size: 0.84rem;
+ color: var(--text-mid);
+ line-height: 1.8;
+ }
+ .diff-table {
+ width: 100%;
+ border-collapse: collapse;
+ border-radius: 10px;
+ overflow: hidden;
+ }
+ .diff-table th {
+ background: var(--gold);
+ color: #fff;
+ padding: 0.7rem 1rem;
+ font-size: 0.88rem;
+ font-weight: 700;
+ text-align: center;
+ }
+ .diff-table td {
+ padding: 0.6rem 1rem;
+ font-size: 0.82rem;
+ color: var(--text-mid);
+ border-bottom: 1px solid rgba(139,105,20,0.08);
+ text-align: center;
+ background: rgba(255,255,255,0.6);
+ }
+ .diff-table tr:last-child td { border-bottom: none; }
+ .diff-table td:first-child { text-align: right; font-weight: 600; color: var(--text-dark); }
+ .ministry-examples {
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ gap: 1rem;
+ }
+ .ministry-ex-card {
+ background: rgba(255,255,255,0.7);
+ border: 1px solid rgba(139,105,20,0.12);
+ border-radius: 10px;
+ padding: 1rem;
+ display: flex;
+ gap: 0.8rem;
+ align-items: center;
+ }
+ .ministry-ex-logo {
+ width: 48px; height: 48px;
+ border-radius: 50%;
+ background: #f0f2f5;
+ display: flex; align-items: center; justify-content: center;
+ font-size: 1.3rem;
+ flex-shrink: 0;
+ border: 1px solid #ddd;
+ }
+ .ministry-ex-name { font-size: 0.82rem; font-weight: 700; color: var(--text-dark); margin-bottom: 0.2rem; }
+ .ministry-ex-desc { font-size: 0.72rem; color: var(--text-light); line-height: 1.5; }
+ .ministry-ex-badge {
+ display: inline-block;
+ background: rgba(37,211,102,0.12);
+ color: #1e8449;
+ font-size: 0.62rem;
+ padding: 0.1rem 0.4rem;
+ border-radius: 10px;
+ font-weight: 700;
+ margin-top: 0.2rem;
+ }
+ .content-grid {
+ display: grid;
+ grid-template-columns: repeat(3, 1fr);
+ gap: 0.8rem;
+ }
+ .content-item {
+ background: rgba(255,255,255,0.7);
+ border: 1px solid rgba(139,105,20,0.1);
+ border-radius: 10px;
+ padding: 0.9rem;
+ text-align: center;
+ }
+ .content-item .ci { font-size: 1.5rem; margin-bottom: 0.4rem; }
+ .content-item .ct { font-size: 0.78rem; font-weight: 700; color: var(--text-dark); margin-bottom: 0.2rem; }
+ .content-item .cd { font-size: 0.68rem; color: var(--text-light); line-height: 1.5; }
+
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+ <div class="nav-logo">
+ <img src="data:image/png;base64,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" alt="شعار قطر">
+ <div>
+ <div class="t1">وزارة البيئة والتغير المناخي</div>
+ <div class="t2">دولة قطر — منصة واتساب الرسمية</div>
+ </div>
+ </div>
+ <div class="nav-tabs">
+ <button class="nav-tab" onclick="show('s5',this)">المقترح الرسمي</button>
+ <button class="nav-tab active" onclick="show('s1',this)">الإجراء الأول</button>
+ <button class="nav-tab" onclick="show('s2',this)">الإجراء الثاني</button>
+ <button class="nav-tab" onclick="show('s3',this)">تجربة الاستفسار</button>
+ <button class="nav-tab" onclick="show('s4',this)">الهيكل التشغيلي</button>
+ </div>
+</nav>
+
+<!-- S1 -->
+<section id="s1" class="active">
+
+ <div class="section-header">
+ <div class="badge">الإجراء الأول</div>
+ <h2>توثيق الحساب الرسمي على واتساب</h2>
+ <p>الحصول على العلامة الزرقاء — تُميّز الحساب الرسمي عن أي حساب مزيف وتمنحه المصداقية الفورية</p>
+ </div>
+ <div class="compare-grid">
+
+ <!-- BEFORE — same image in header AND profile -->
+ <div class="phone-wrapper">
+ <div class="phone-label bad"> الوضع الحالي</div>
+ <div class="phone-frame">
+ <div class="phone-status">9:41 <span></span></div>
+ <div class="wa-hdr">
+ <span style="color:rgba(255,255,255,.7);font-size:.9rem">←</span>
+ <div class="av" style="background:#333;overflow:hidden">
+ <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABIMDRANCxIQDhAUExIVGywdGxgYGzYnKSAsQDlEQz85Pj1HUGZXR0thTT0+WXlaYWltcnNyRVV9hnxvhWZwcm7/2wBDARMUFBsXGzQdHTRuST5Jbm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm7/wAARCACgAKADASIAAhEBAxEB/8QAGwABAAIDAQEAAAAAAAAAAAAAAAUGAgMEAQf/xAA6EAABAwICBQkGBQUBAAAAAAABAAIDBBEFIQYSMUFhExYXUVJUcZGSFCIyk7HBByOBodElQlNi8OH/xAAWAQEBAQAAAAAAAAAAAAAAAAAAAgP/xAAaEQEBAAIDAAAAAAAAAAAAAAAAAQIRAyEx/9oADAMBAAIRAxEAPwC6IiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiLxB6i8XqAiIgIiICIiAiIgIiICIiAiKIx7SKkwSK0h5WocLshac/E9QQSr3tYwve4Na0XLnGwCr+I6aYZRkshc6rkH+LJvqP2VGxfHa7GJL1MpEd7tiZkxv6b/EqNQWuq0+r5CRTU8ELf9gXn+P2XBJphjbzcVmrwbG0fZQaIJtmmGNsN/bS7g6Np+y76XT7EIyPaIIJm8AWH9v4VVRB9Jw7TbDKshlRr0jz/kzb5j7qxRyMlYHxua9jsw5puD+q+KKQwnG67CJdakmIYT70Ts2O8Qg+uoobANJKXGmag/KqQLuhcdvFp3hTKAiIgIiICIiAiLkxSviwzD5aub4Yxk3tHcEEbpRpEzBaYRxWfWSj3GnY0do/9mvmc88tTO+ad7pJHm7nONyStlfWzYhWS1NQ7WkkNzw4DgudAREQEREBERAREQZwyyQStlie5j2G7XNNiCvpWiukbcYg5GoIbWRi7hsEg7Q+4XzJbqOqloqqOop3lksbtZpQfZ0XFg+JR4thsVXFlrCzm9lw2hdqAiIgIiICicdwMY8yOKSpkhiiOsWsaDrO4+A+qlllEPcB3nNBUOjul79N6AnR3S9+m9AVxRBTujul79N6AnR3S9+m9AVxRBTujul79N6AnR3S9+m9AVxRBTujul79N6AnR3S9+m9AVxRBTujul79N6AnR3S9+m9AVxRBTujul79N6AnR3S9+m9AVxRBCYFgAwHlGx1Uksc1iWuaAA4b/JS6ykF2HrGYWANxdB6iIgIiIMX/AfBbgLCy0v+HyW4uA2kDxQEXmu3tDzWE1TFA0Okka0E2Ge9BsRcoxGmc6NrZA50hADQcxe+3yXQ2RjgC17SDvBQZIsJJmRsL3OFhtXOzE6V72tbKCHbHbvNB1otUNTFMHFjwdVxac94WzXb2h5oPUXI7E6YBp5S92l+WdgBfNbI6yCSQxtkbrXsBfblfJBvutXtUHtHIcqzlbX1NbPyUFpBictNV4fNShz2hzy9gBztYEHzK5q7C3jEIa7C7SyPdyp5R2QNwLeZRrOPrdvq1rSz4RwyWUMolabZ6psSNl99li3YfE/VGTJERAREQYv+A+C0YnBLUwMbDHG/O5D9mw/9x2LpWUR9y3Vkgi9WpDR/S6cm3+qzJmDX8hh8TZm5A5AXI23t4KTRBGNiqIZX6tFE8A5EarDaw2HxusWxzsAaMLpzYbdYfwpVEEU+Od7XMOFU+zbrCxPkvZmSgSNjwyEtysbgax27OBUosJoWTxlkgu08bII6WOcTlwo4ZAXG+s1oFtxvt8Ua2YytBwuAMJAJu3hc+C6xQQBtrPIz2vcd1t5XsVDFCDqGS5FrmQlBwMinpy8x4fG/W+IANbnfdwss6Vr/bGNOHMj1DnIHX1cjs6//V2uooXv1n67ja2bzs8+KyFMwSB+s8uAtm8oOLF6OF8TpnFrCPi1vhd48eK4aOnbVTsjlc6MMb7rXDVcWjsjcOPl1qakpYZZ2yyMD3NaWjWzAvw60qKSGpZqysB2WIyIt1Hci5lqabGMbGwNYA1rRYAblrZ8I45rZKbMPWclhsRD1ERAREQEadV/B31ReEXFkG1FB12lmH4dVOpqwTslZt/LyPEcFo59YP25/lILGirnPrB+3P8AKTn1g/bn+UgsaKuc+sH7c/yk59YP25/lILGirnPrB+3P8pOfWD9uf5SCxoq5z6wftz/KTn1g/bn+UgsaKuc+sH7c/wApbqPS7Dq+pZTUgnfM82aOT/c8EEy86z7bm/VF4BYL1AREQEREBERBD6SYBFjdJYWZUxj8qQ/Q8PovmFXSTUVS+CpjdHKw2LSvs6jcawOkxqDUqW6sjR7krfib/I4IPkiKYxnRqvwhxdJHytPumjFx+vUodAREQEREBEUtg+jtfi7gYY9SHfNJk39Ov9EEdTU8tXOyGnjdJK82a1ozK+maMaPR4JTF0ln1cg/MeNjR2Rw+q6MDwCkwWG0A15nCz5nD3jwHUOClEBERAREQEREBERAREQeHMWOwqFxHRLCsQJcYDBIf74Tq/tsU2iCiVX4fTAk0lbG8bhK0tPmLrgfoPjDTkyB/Fso+6+lIg+aM0HxhxzZAziZR9l30v4fVDiDV1sTBvEbS4/vZXxEEFh2iGFUJDjCaiQf3TG48tinAAAAAABkANy9RAREQEREBERB//9k=" alt="current">
+ </div>
+ <div class="wa-hdr-info">
+ <div class="wa-hdr-name" style="direction:ltr;justify-content:flex-end;font-weight:400">+974 6698 9444</div>
+ <div class="wa-hdr-sub">غير متصل</div>
+ </div>
+ <div class="wa-hdr-acts"> </div>
+ </div>
+ <div class="wa-prof">
+ <div class="wa-prof-top">
+ <div class="av-big">
+ <img src="data:image/jpeg;base64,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" alt="current">
+ </div>
+ <div class="prof-name" style="color:#c0392b;text-align:center"> لا يوجد اسم رسمي</div>
+ <div class="prof-num">+974 6698 9444</div>
+ </div>
+ <div style="padding:.35rem 0">
+ <div class="info-row"><span class="lbl">النوع:</span><span style="color:#c0392b">غير معرّف</span></div>
+ <div class="info-row"><span class="lbl">الحالة:</span><span style="color:#c0392b">غير موثَّق</span></div>
+ <div class="info-row"><span class="lbl">الدولة:</span><span style="color:#c0392b">—</span></div>
+ <div class="info-row"><span class="lbl">المجال:</span><span style="color:#c0392b">—</span></div>
+ <div class="info-row"><span class="lbl">الموقع:</span><span style="color:#c0392b">—</span></div>
+ </div>
+ </div>
+ <div class="prof-footer" style="background:#fff0f0;color:#c0392b"> خطر: قد يكون حساباً مزيفاً</div>
+ </div>
+ </div>
+
+ <!-- AFTER — Qatar emblem -->
+ <div class="phone-wrapper">
+ <div class="phone-label good"> بعد التوثيق</div>
+ <div class="phone-frame">
+ <div class="phone-status">9:41 <span></span></div>
+ <div class="wa-hdr">
+ <span style="color:rgba(255,255,255,.7);font-size:.9rem">←</span>
+ <div class="av" style="background:#fff;padding:2px;overflow:hidden">
+ <img src="data:image/png;base64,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" alt="Qatar emblem">
+ <div class="av-vb"></div>
+ </div>
+ <div class="wa-hdr-info">
+ <div class="wa-hdr-name">
+ <span class="tick"></span>وزارة البيئة والتغير المناخي
+ </div>
+ <div class="wa-hdr-sub">حساب رسمي موثَّق</div>
+ </div>
+ <div class="wa-hdr-acts"> </div>
+ </div>
+ <div class="wa-prof">
+ <div class="wa-prof-top">
+ <div class="av-big" style="background:#fff;padding:5px;overflow:hidden">
+ <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAABxCAYAAAAea2caAAAVbUlEQVR42u2dd3xUZbrHv+85M5NJI42EFEIooYQuVUGkqXTBDirY1q5X3dW1Xhd1d9Wr666LrrqLLmtBdhVFiiigC0hPDISQQEgo6SE902dOu3/MJMCirvdevWbw/P7J55NP5szM+Z7neZ/3KW+EYRgGps5aSeYtMAGbMgGbMgGbMgGbMgGbMgGbMgGbgE2ZgE2ZgE2ZgE2ZgE2ZgE2ZgE3ApkzApkzApkzApkzApkzApkzApkzAJmBTJmBTJmBTJmBTJuAfVoYJ+OxjahgnwYrQ73TdBBzmVEMGayCEQMMgEAjgdXkwACFJaKp21nxdy08OsBAYhoGmalQUHKQytxDN40NRNC5+4GYObN7F4AvHdVi4ECK8v244zwf/TwAYuoHf58PT3EZi91QANv7uTY5/8iVWq5XsmRfgbXWgBzRi07riFxrjb74Kq80a1pDD1oINQAiBYcC/vf8GCElgi4pk57IPqdqWz7jb55PeJ4uiuo+IiLTTericmn3FyAjqDh1h0uK7sUXYzDX4x5LX6eX4gRKECAVL32Llmq5zdM9+dry+gtiYGBJSkvn47l/jrm3C0HSc1fWUb8nFVd1AW9UJIqOjqdl7kPJ9xfi8PvQwPgQh7ADroSi3eOOX7Fu9CY/LjUB0BE9nLrkCWZbQfH48ja3sX7GOmp37SIiPJ/+dVUTERqP7FTwtbdjjY4nv1hXZZqWxoITPHnieo1tzkYTA0MMTcti5aCEEBpD32gpkIXP8vAMMnDwWQ/+a9dgw0A2Dgo83cXTjTrwNLUTaIwkkgKvqBAGXl8joKKz2CCxWG4ZfpaW+GSEkNDworS4+u/85PE+0MWr+bAxNR8iSacE/2Lqr6wghaDpWTcv+MhyFRzjy5Vc0V59ASNLpVhZcpPF7vCAJBl12EWk52fhbnXibWsEATVFwtznQJFBVFcPQsdgjEFYZr9+LJguSMlKpLSpFCSgIKfxWtDADHAR47MtclFYnqtdH1Zf5HN6Wj64ZpyejRNCCI2Oi6T1yKAc/2kT+8tU0llfjb3Oh+vyoigqGEcxxGAYBnx/F60NVVVS3DyOgkDZuOFPuvxGLzYIRhumusALc7oKPbc4FQ2CJtOHYd4jj2/OpLi5DksRpmSgDUAIBNr34JqWrviAyKpqYmGgwDGSbFQnwuzxYhYzmC6A0taH6AiRmZ5FzzWxSRg1h2wt/ZdW9z+B1ek7PfJlr8PefgRKyhM/jpXbfIWxREegIdEWjccd+Svv2JKVvD6w2W4cBBx8KiaRe3Um6dyHuukbqi8pISUuhqbAUXyDA0LlTqdxXjL+skswpY2itqKWtoobojFT6TDmPkTdehj0hFkOWkEwX/cMmNQDqD5fjrKhFjrBgaBqWyAhcR6uo2r2P0l17kSQBISsWQiBJglGL5iHFRhKZ2Y25ry0mNiuVxuOVDJw9iQELZtD/qukYcdGc/+htDJgxER1oKjxE7pK3KNu8C2tsFJ6GNtoamtE13QT8QwKuKyxFc/kQkuVkNguDlryDHN2Sh6vZEXTlob+XZBl7TBQ5sycx5f4b8JxoYvMLbzD5yXvo0jOdNb98Hq/DTXRiAo76ZvJXrqf3hJH4FQWbPYLG3QdYf9+zrLrnaQ5t2IYkS+hhlKsOO59TX3gYYRgnfbBhIEXYcNc1ciLvICWf7wIh0E7ZF8uSRHJmOkogwGfPvMrYW67m3Luvof/sSfSbPgF7lxj8Tjd1XxWBX8Xr8tBnzHAaj1Tid7rxVNbRuGc/jfsP01bXgGSRCZfch7x48eLFYRJhIYRg55/+jvNYNXKE9ZTkRnAPHGhxotktJA/oSWxifMfeuN2iFUUlPiuDkTdcipAE9sQ4Bkw9j9aKOg7+/TPi+2RitVlxVtbiam5FqDqeNgdRcbFYZAutpRVU7i2m29B+RHdNAL3zFyOkMPHPCCFQFBVHTR2Wf7UgAySLhUCrk5aCwxSu/xJdN07f1giBPdJOvwtGExFhQ5IEQtMxdB1dVdAjJHS3F93rRw0o+KsaEIAlIgLNG8Dv9eJzejixt4S899YF12Jhuujvh2/op7/VgbelDWGRz0hNGrqOxWbBWVZBze5CyvMOIEnSGQV8Q9eDxQcEQhIISUKSJXD7qNtbTGt5DbrHj8fvI+DxgaLjd3iwRFgRVpnIxHiyxgzDCBU6TMDf0UK/NdcbupM+hwvV7UPIMl+3IRWShOrx4Sg6RuH6LcEs1r+YmZCkMy3PMJBkK5YuMdiTE7HGdcEWaScyJQHV70OXDWxRUQy4dCrdhmVTvuMrFH8g5PrPDAY7UwW2cwAWQWv6d+0yAZ8fQ1G+8UMbhoHFHoGrvIaGvYc4+PnO73RdwwBFGAy98VLG3bMQT5uTAXOnMOKmy4gb2JOpT92D1+2hcX8pKcP6M/G+67HabacHe5ysT3emdflHBdxutRUFhziyez9CktC1b9mCaDpCNzAE35hRMgBJ0/CUlHPws+20VNcH89TfVlLUdaxRdkYtmE3e6g2MvedaIrPSOZpfRFKfLGqOV9J35iT0mEhkLPg8XiwQ/BynXEMIQXN1PQWfbT3t+/2ELTgYBkXFxvD+bU9Qvb8USZa/EbJssYAsf2u20DAMsFvx1DXiKqvC2+o4zc1/kwlbIu1UF5WSPWksE+67jnF3XM2IBbNpOlHPmOsvZebvf8nkx27DmtSFrj3SOxoOOuBKEorXz1sLH0BtcoYuq/+0AYtQENS1d3fGLJzHX6b/jKYjVV8DOXgjbdGREGEJZqpOdYMi2LEhyRKyLAfXWauFpsIShCQ6LFszgm07Z1izJND8flL79WLC7VejKSr2mCgSstJRPD5Ssntgscj0HD2YUVdPP61VyNCDLSWqqvHmvDuJjo5i5DWzMHQDSZbNNViSJHRNZ8ovbqDnxNG8NuV6mivrQpD1U/kSmZxIVGI8hqKdtvYJRSPg8uBuasXV0IynvhnV60NpdeGoqscwDCRJ4tPnXsfd1IYQoqNxAEAPxQGGEdw2SZIEhoEWCCBLEpqmYxiga9ppcHXDQIjgg/POVffRUHqca5Y9G3yAOsky3CmCrPZAaP4bTxObmsTSi26kqboeSZaCRfZQJ2RElJ34nploihrKM0sgCaxxMWSMO4fht1zB2IduYsQd8+kxaQyaAX6nByEEX7y4jLbSapSAQknuvlCJ8OTzo6ODMIJehVCjlxBgBLdSQgTTnh2WGyozqgb8fdEjlGzYyo2rXyU6KR5C67EJuCOIDnZp2KMiWbRyCbo3wLIZt9JS3YCQg4GXoesIIHPccBRVRcgSituL4vHRddRAsqaMIXVIP7pmZ5E2agg9Zkxg9uuL6XnBSGqPVFHy+R5ShvSlsaKajOxep7l4AcG2nK8P8M8wRl0PwtV1g5U3P86+dz9m0YevkDG4H4qiQidwze3qNOVCKRRBx3fvxqKPX+XPkxbx5iW3c9PqP5GQ0Q1dUUGGQXMns/t3b6I4PCQNycae1hVd16jcVYBktWCx23A2O4iOjyM6IwVVVzmw4lOEqjLqyhnEZySfjK1CDXtCN4J7cVVDVzV0XYMOl6yjaSoSoqNdRwhQdZ2P7lhM/rL3uOKNF8i5+Hx0VcNq7VwV2E71aSRZRlU00of345pVL/HO9Ft5+5I7WfjxKyR0TyUQUEjt34tB186mcPk6Zv3pV2QM63faWlpbVEbBO2twn2ji6AcbKKhrxONxMe35XxKfkYyiKFhkOZiQ0HUkWUay2zAI5qYlQCJogZFxXcAiYbFYTovSNV1n1R1PkvuXd5jx7OOMvekyVFUNRvmdTJ3uE1msMrqq0W/SWK5c8SLLr/gP3rrkLhas/CMpvTIwdJ0hl15M/eEKaovKcFTXUZFbSHXeAZqPVOCta0b2K6gBBWuMjejYKKLTuzFq4bxgIsRiCSYjAGQZV3MrbRW12FTB9iXLcTva0AJgj4nAU9uIv6aJHa8sJ2DAoFkTSeqZwYc/e4LcZcuZ9Mi9TH7oZlRNQ7LInTI13WknG3RFQ7LK5L+9ho9v+RUp5+Rw+ZtPk5rTm4byGv4653Ych8pRFS8WYSUhK4OAy4XS5gbZQnR6MpbYCGoKDjHx8buY8dQ9qEqwcc5Z30zR+q1U5BXSWlZJfW4xmsuHrqlEd09B8fhwNdcjIxGflk5LXQPZMydyxRtP8/njf2Tv0g8Yfe91zPvDI8HtnCQhddKqUqceXdFCbm/PGx/xxRNL6NKnO3P+8CiZIwbQ2tiE60gtbTUN9Dh3CLFpXfE63Rz5Mg9bZBS9xp+D1WahpugIib0zsEfaO65bU1pO3f5SBlwwiqjkeJqOVFNdcJDuQ3NIzM5AA8q37UVxeUnu1xME2ONiWffYC5S+v5GcBTOZ84dHOwJtIaROW1jq1IANQFc1ZIvM9jdWsvP5N4lOTWLaMz8n67zhFG/cRtfu6VTs2EvZlj2k5WQzYM5kFLeHA6s24TzRzKBZE0nok0n1V0Uc3ZxLXHoKA+dNxRobzf4PN9B6rJLsaePJGj2UmoISStZuITY5iUGXTkXBIKl/LyKtVj647QlObN9HrzkTmfviwx0Vrc7epxUWw2daCPLOZR+yc8nb2Lp04cLH7sDn97L27qfp2qcHmWOHUX/oONUFB7FKEpnnDSe2awJl2/LwNraQkJ5K5rnn0Fpzgsr8IoSmkzF6CEnpKRzdmU9LVT2xaclkjxuBt9XJ4S92Muz6uYyYP5MNTyyhqbiM7IvHMfu5BxEWGUF7wkOYgL8XyJqGLMvsWrGGXb9/G2t0FBf84kYGz7wgWI36Pt8LkIG6Q0f59ImXaTpWTv+LxjPr1/eFkh/B9GY4zByG1fhouyUXrv6cLc8tBauN0YvmMWLhbJZd+wt8tS0Mmj0Jv8NF6T9343W6yBo9hNThOVTkFVKfW4y9azz9LhoHAg5v3IG7qZW0EQPpMXYw1XkHqC0+xoK/PYu/2cGGZ/6M90QzAy+fzLSHb0PT9WBmKJTtEnR+yGE3H6yrwS1J6eZcNjz5CrquM+CSSYy4fDoHPv6cw5/vIiommoGzJxGdkkTJmn9SU3yY7iMG0X/a+TSX13Lgky3IisaguVOJ65lK2YbtVOQXkdy3J6NvvoKmyjp2vvoPAq2tjFo4h/F3XhOsKXeyWu9ZCfhUS649UMbaR1/E09hG7yljmPX0f3RsV9wtTnxON0k9Ujte13C0kpjUZCKjghG11+PHXddAQq90ZBEMlnb8bRV5767B8PiY/PNFDL1sWsf7haPCdsJf1zQkWaatrpGPH36e5oJS4of2Zfpjd+BsaeO9RQ8hazoRsdEkpqfRVF5NwOVGCEFi73QMIeE4XovP4+O8B65nwi1X8dmzr3H8iz1ExsZw0VP30Pvc4R0eI1wV1kc46JqOJEuoAYX1T75MydqtxPfKYMKd15I5ehCK30fFrgIaio/R+/yRZIw7B099EwfX/pOAN0DfqeeS2Ks7TeXVbHlpGbW79pOc04dZ//UAiT3SURUFi9VKOCusAcPJgrsQsGfZKrYteQfJIjP6pssZd9tVtHf3VBQdpiG/hKikeDLHDyc2LhaA4k072PbiX3EcryFn7lQuXnw31ghbh4cId4U9YAh1MuoGkixxfHchn/7nSzhLKsi8eAyTH76F2OREPvr5cxS+sZKuQwcw4+VH6XXOILa+9BaFy9disdk4/4EbGH3tJRihoXFZOjtOmDorAHcEX4qCbLXibmpl/ZMvU/rBRqIyuzHpsdsZdskUTpSW061vFg2HK1j/yO+o2p5P2qjBXPTb++k+tF/w9RbLdzjVxQT8I1jxmVxy313Nlqdfx1HdwKD507nwsdsoWreZbb9ZivD5GH7PAiY/dCv2KDtnq84aFy2E4Gjufip3FzB8/ixiEuKQZZmW6hN8/sgSilZ9SlRcF5RWF4mDejPt+QfpNWEkmmGgBFQKP9yI1WZlyGUXIkHYH4DWLunsgAuu5jbeve5Btv7mLzhqGhCyjK4beFqdaFYJiybwNbehKgpYLPj8fhR/AFkIdFVl799W8e5V91O2Ne+MprxwVvhMF36TCwrNCGm6RuaQHCzJ8Qy7YgYBv5/d/1hH3p9XUrR8HSnD+jH52fsQkTZK13xB45EqWp1uYrt3IyE5EWezg2HzZ9Jj7BBskfZgkHUWWHHYH2Vo6AbIUocr2vraChoKS8Eic3jDdvpeMoWk9BTGLJpLdEIXAPau+ITKkqOUfbqd+LRkUgdl43V7uPzFh08GbLoe7MOSzLMqf4S9b2hCMNQE5/f5Obh+K3lL36d+9wHcTY30v3wGA66YRuaYIaT1zuzIfgVbYAVtTa0c27Ofoxu3U/ja+0i6IHFYPwZeM50R18whLjmxI3ozdCPszscKS8CGYaDrOnIoAeGobyb//fWUrt2M6vBQtSOX+B49iM/uwXkP3sjg6RMwODk31D4NqOsnkxgNtfWsu+vXOI9WU1dwgOS+2cT1ySBucG/G37aAbtlZYW3RYWnBtcVHyH31HxR/soXo+C446urJHDOE9FGDGDp/JqonwNpHX2TArAsYf+tVyO29Nad6ACE4sGkbe/74HkOvnsnAOZPIe3cN9fsOUrZuK1HpXQk0OUgdNpBz7roqbI8YtoSJ6WIAAa+PTc+8zr6lH+Kva0LCIO3Kixl+15UMmT6R+PQUAHa/u5bjm3eS3K8ncmj+6VQohgGSJPC7PJRu2kFC70xGXzebiXcuIODzU3TxeI7t2EvRayspPbaBI5u2sXfWBUz77f2k9M4MK8hhYcG6oYNu8N6tj3P4zdXEJMSTMDqHkTdeSs4lU7BHRQZdsRpcY30eP23VdaT26xn6ll/zzIR+3XSsGltUFDHJ8cE+6VDlSAeOfvkV+Us/oHzjTtyNLcQM7Mkt65fSJbVrRwRvAv6eUlRKQGHJmCsxqhrxqgoLNy4la/SQjnVZCgVP/5sEyanAMQz0UAFDkgSqpvPS8HkYtS341ACLNi+jx/CcjpFRM9Hxf9/oomsaVpuVYdfNweV2g6pTvmNvcLQk1Kv1r3C/yz/XEO3HBLefVxl6P0mWEBgYmk5l/gH89c0oXh8Zk0eTNrgvWpjADZtMVvuE/oQ7ryVl1CDcbgcelzs07Sd942u+27XF1yY0jNA2zOtwovj8KNE2Zjx1L1aLhXCKo8Mmim53p7UHj9BaV0//iWN/8PMw2t121f4SnM0t5Ew6N+yi6LDbB/+YNzcc/wtLWJ34ftqa+f+YWWpfz8PxQPCzquBvKkyDLFMmYFMmYBOwKROwKROwKROwKROwKROwKROwKROwCdiUCdiUCdiUCdiUCdiUCdiUCdgEbMoEbMoEbMoEbMoEbMoEbMoE/NPVfwN4Pi/pZAZ1aAAAAABJRU5ErkJggg==" alt="Qatar emblem">
+ </div>
+ <div class="prof-name"><span class="tick"></span>وزارة البيئة والتغير المناخي</div>
+ <div class="prof-tag">حساب رسمي موثَّق</div>
+ <div class="prof-num">+974 6698 9444</div>
+ </div>
+ <div style="padding:.35rem 0">
+ <div class="info-row"><span class="lbl">النوع:</span><span style="color:#2e7d32"> جهة حكومية</span></div>
+ <div class="info-row"><span class="lbl">الدولة:</span><span>قطر </span></div>
+ <div class="info-row"><span class="lbl">المجال:</span><span>البيئة والمناخ</span></div>
+ <div class="info-row"><span class="lbl">الموقع:</span><span style="color:#1565C0">mme.gov.qa</span></div>
+ </div>
+ </div>
+ <div class="prof-footer" style="background:#e8f5e9;color:#2e7d32"> تحقق واتساب من هوية هذه الجهة الرسمية</div>
+ </div>
+ </div>
+
+ </div>
+ <div class="info-banner">
+ العلامة الزرقاء <strong></strong> تعني أن Meta تحققت رسمياً — المستفيد يعرف فوراً أنه يتواصل مع <strong>وزارة البيئة الرسمية</strong>
+ </div>
+</section>
+
+<!-- S2 -->
+<section id="s2">
+ <div class="section-header">
+  <div class="badge">الإجراء الثاني</div>
+  <h2>إطلاق القناة الرسمية للوزارة</h2>
+  <p>قناة رسمية يشترك فيها المستفيدون لتلقي الإشعارات والأخبار — تُدشَّن بالتنسيق مع مكتب الاتصال الحكومي</p>
+ </div>
+
+ <div class="flow-section">
+
+  <!-- Phone mockup showing the channel -->
+  <div class="chat-phone-wrap">
+   <div class="phone-frame">
+    <div class="phone-status">9:41 <span></span></div>
+    <div class="ch-top">
+     <div class="ch-av">
+      <img src="data:image/png;base64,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" alt="">
+      <div class="v"></div>
+     </div>
+     <div style="flex:1;direction:rtl">
+      <div class="ch-name"><span style="color:var(--blue-v)"></span> وزارة البيئة والتغير المناخي</div>
+      <div class="ch-meta">قناة رسمية · 12,450 متابع</div>
+     </div>
+     <div class="ch-follow">متابعة</div>
+    </div>
+    <div class="ch-posts">
+     <div class="ch-post">
+      <div class="post-img" style="background:linear-gradient(135deg,#e8f5e9,#c8e6c9)"></div>
+      <div class="post-body">
+       <div class="post-title">التشجير الوطني 2026</div>
+       <div class="post-txt">حملة زراعة 100,000 شجرة بالتعاون مع</div>
+       <div class="post-link">اقرأ المزيد ← mme.gov.qa</div>
+       <div class="post-meta">4,821</div>
+      </div>
+     </div>
+     <div class="ch-post">
+      <div class="post-img" style="background:linear-gradient(135deg,#e3f2fd,#bbdefb)"></div>
+      <div class="post-body">
+       <div class="post-title">تحديث لوائح الصيد البحري</div>
+       <div class="post-txt">قرار وزاري رقم 12 لعام 2026 بشأن تنظيم</div>
+       <div class="post-link">اقرأ القرار ← mme.gov.qa</div>
+       <div class="post-meta">2,340</div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+
+  <!-- Steps -->
+  <div>
+   <div class="flow-steps" id="flowSteps2">
+    <div class="flow-step active" data-s="0">
+     <div class="step-num">1</div>
+     <div>
+      <div class="step-title">التنسيق مع مكتب الاتصال الحكومي</div>
+      <div class="step-desc">إنشاء القناة الرسمية بالتنسيق مع مكتب الاتصال — نفس المسار الذي اتبعته وزارة الأوقاف والعدل</div>
+     </div>
+     <div class="step-line"></div>
+    </div>
+    <div class="flow-step" data-s="1">
+     <div class="step-num">2</div>
+     <div>
+      <div class="step-title">نشر المحتوى الرسمي</div>
+      <div class="step-desc">تنبيهات بيئية، تحديثات التصاريح، مبادرات الوزارة، أخبار المحميات، وإعلانات رسمية</div>
+     </div>
+     <div class="step-line"></div>
+    </div>
+    <div class="flow-step" data-s="2">
+     <div class="step-num">3</div>
+     <div>
+      <div class="step-title">كيف يشترك المستفيد؟</div>
+      <div class="step-desc">يبحث عن اسم الوزارة في واتساب ← يضغط "متابعة" ← تصله المنشورات مباشرة. رقمه يبقى مخفياً تماماً</div>
+     </div>
+     <div class="step-line"></div>
+    </div>
+    <div class="flow-step" data-s="3">
+     <div class="step-num">4</div>
+     <div>
+      <div class="step-title">جهات قطرية طبّقت هذا المسار</div>
+      <div class="step-desc">مكتب الاتصال الحكومي (موثَّق + قناة)، وزارة الأوقاف (قناة رسمية)، وزارة العدل (قناة رسمية)</div>
+     </div>
+    </div>
+   </div>
+  </div>
+
+ </div>
+
+ <div class="info-banner">
+  المتابع يستقبل فقط — التواصل الفعلي مع المستفيدين يتم عبر <strong>الحساب الرسمي الموثَّق</strong> من الإجراء الأول
+ </div>
+
+</section>
+
+
+
+<!-- S3 -->
+<section id="s3">
+ <div class="section-header">
+ <div class="badge">تجربة المستفيد</div>
+ <h2>كيف ستظهر المحادثة للمستفيد؟</h2>
+ <p>محاكاة حية للمحادثة بين المستفيد والحساب الرسمي للوزارة</p>
+ </div>
+ <div class="flow-section">
+
+ <!-- Phone — fixed narrow width, natural height -->
+ <div class="chat-phone-wrap">
+ <div class="phone-frame">
+ <div class="phone-status">9:41 <span></span></div>
+ <div class="chat-top">
+ <div class="av" style="background:#fff;padding:2px;width:30px;height:30px">
+ <img src="data:image/png;base64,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" alt="">
+ <div class="av-vb" style="width:10px;height:10px;font-size:.38rem"></div>
+ </div>
+ <div style="flex:1;direction:rtl;margin-right:.5rem;overflow:hidden">
+ <div style="font-size:.66rem;font-weight:700;color:#fff;display:flex;align-items:center;gap:.18rem;white-space:nowrap">
+ <span style="color:var(--blue-v);font-size:.6rem"></span>وزارة البيئة والتغير المناخي
+ </div>
+ <div style="font-size:.52rem;color:rgba(255,255,255,.65)">يرد عادةً خلال دقائق</div>
+ </div>
+ </div>
+ <div class="wa-chat" id="chatArea">
+ <div class="chat-msgs" id="chatMsgs"></div>
+ </div>
+ </div>
+ </div>
+
+ <!-- Steps + links -->
+ <div>
+ <div class="flow-steps" id="flowSteps">
+ <div class="flow-step active" data-s="0">
+ <div class="step-num">1</div>
+ <div><div class="step-title">ترحيب تلقائي</div><div class="step-desc">المستفيد يكتب أي رسالة — الروبوت يرد فوراً بقائمة الخدمات</div></div>
+ <div class="step-line"></div>
+ </div>
+ <div class="flow-step" data-s="1">
+ <div class="step-num">2</div>
+ <div><div class="step-title">اختيار الخدمة</div><div class="step-desc">يختار نوع الاستفسار — الروبوت يسأل عن التفاصيل</div></div>
+ <div class="step-line"></div>
+ </div>
+ <div class="flow-step" data-s="2">
+ <div class="step-num">3</div>
+ <div><div class="step-title">الرابط المباشر</div><div class="step-desc">الروبوت يُرسل رابط الخدمة من موقع الوزارة مباشرةً</div></div>
+ <div class="step-line"></div>
+ </div>
+ <div class="flow-step" data-s="3">
+ <div class="step-num">4</div>
+ <div><div class="step-title">دعم بشري</div><div class="step-desc">عند الحاجة يُحوَّل لموظف متخصص مباشرةً</div></div>
+ </div>
+ </div>
+ <div class="flow-links">
+ <div class="ttl"> خدمات الموقع المرتبطة</div>
+ <div>• تصاريح بيئية ← mme.gov.qa/permits</div>
+ <div>• بلاغات بيئية ← mme.gov.qa/report</div>
+ <div>• تراخيص المحميات ← mme.gov.qa/reserves</div>
+ <div>• التواصل مع إدارة ← mme.gov.qa/contact</div>
+ </div>
+ </div>
+
+ </div>
+</section>
+
+<!-- S4 -->
+<section id="s4">
+ <div class="section-header">
+ <div class="badge">الهيكل التشغيلي</div>
+ <h2>الهيكل التشغيلي </h2>
+ <p>كل إدارة رقم موثَّق مستقل — 4 مستخدمين لكل رقم</p>
+ </div>
+ <div class="sub-section">
+ <div class="org-chart">
+ <div class="main-acc">
+ <div class="vl"> الحساب الرئيسي الموثَّق</div>
+ <div class="name">وزارة البيئة والتغير المناخي</div>
+ <div class="meta"><span style="direction:ltr;unicode-bidi:embed">+974 6698 9444</span> · مكتب الاتصال العام</div>
+ </div>
+ <div class="conn-v"></div>
+ <div class="conn-h"></div>
+ <div class="conn-row">
+ <div class="conn-tick"><span></span></div><div class="conn-tick"><span></span></div><div class="conn-tick"><span></span></div><div class="conn-tick"><span></span></div><div class="conn-tick"><span></span></div><div class="conn-tick"><span></span></div><div class="conn-tick"><span></span></div><div class="conn-tick"><span></span></div>
+ </div>
+ <div class="dept-grid">
+ 
+ <div class="dept-card" style="border-right:4px solid #C0392B">
+ <div class="dept-name">إدارة الوقاية من الإشعاع</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #8E44AD">
+ <div class="dept-name">المكتب الفني</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #1A5276">
+ <div class="dept-name">مكتب الوزير</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #154360">
+ <div class="dept-name">مكتب وكيل الوزارة</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #1F618D">
+ <div class="dept-name">إدارة العمليات البيئية</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #117A65">
+ <div class="dept-name">إدارة التخطيط والجودة والابتكار</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #1E8449">
+ <div class="dept-name">مكتب محميات الدولة الخارجية</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #B7950B">
+ <div class="dept-name">إدارة التدقيق الداخلي</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #2471A3">
+ <div class="dept-name">إدارة التعاون الدولي</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #6E2F1A">
+ <div class="dept-name">إدارة الشؤون القانونية</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #D35400">
+ <div class="dept-name">إدارة التقييم والتصاريح البيئية</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #922B21">
+ <div class="dept-name">إدارة المواد الكيميائية والنفايات الخطرة</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #4D5656">
+ <div class="dept-name">إدارة الرصد والتفتيش البيئي</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #196F3D">
+ <div class="dept-name">إدارة المحميات الطبيعية</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #B7770D">
+ <div class="dept-name">إدارة تنمية الحياة الفطرية</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #1A6B8A">
+ <div class="dept-name">إدارة الحماية البحرية</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #4A235A">
+ <div class="dept-name">إدارة الموارد البشرية</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #0E6655">
+ <div class="dept-name">إدارة التغير المناخي</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #1D6A39">
+ <div class="dept-name">إدارة التنمية الخضراء والاستدامة البيئية</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #5D4037">
+ <div class="dept-name">إدارة الشؤون المالية والإدارية</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #6A1B9A">
+ <div class="dept-name">إدارة العلاقات العامة والاتصال</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #0277BD">
+ <div class="dept-name">إدارة نظم المعلومات</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ <div class="dept-card" style="border-right:4px solid #2E7D32">
+ <div class="dept-name">إدارة الحماية البرية</div>
+ <div class="dept-num"><span style="direction:ltr;display:inline-block">+974 3xxx xxxx</span></div>
+ <div class="dept-users">
+ <span class="user-chip">مستخدم 1</span>
+ <span class="user-chip">مستخدم 2</span>
+ <span class="user-chip">مستخدم 3</span>
+ <span class="user-chip">مستخدم 4</span>
+ </div>
+ <div class="dept-features">
+ <div class="feat"> تذكيرات المواعيد والفعاليات</div>
+ <div class="feat"> التواصل الرسمي مع الجمهور</div>
+ </div>
+ </div>
+ </div>
+ </div>
+ <div class="info-banner" style="margin-top:1.5rem">
+ كل رقم فرعي <strong>موثَّق ومرتبط بالحساب الرئيسي</strong> — 4 موظفين لكل رقم — <strong>إرسال رسمي للمشتركين فقط</strong>
+ </div>
+ </div>
+</section>
+
+<!-- S5 — PROPOSAL -->
+<section id="s5">
+ <div class="section-header">
+ <div class="badge">المقترح الرسمي</div>
+ <h2>مقترح إنشاء وتوثيق منصة التواصل الرسمية عبر واتساب للأعمال</h2>
+ <p>وزارة البيئة والتغير المناخي — مكتب محميات الدولة الخارجية — مايو 2026</p>
+ </div>
+
+ <div style="max-width:860px;margin:0 auto 3rem;padding:0 1.5rem;direction:rtl;">
+
+ <!-- Cover meta -->
+ <div style="background:linear-gradient(135deg,#8B6914,#C9A84C);border-radius:14px;padding:1.5rem 2rem;margin-bottom:2rem;color:#fff;display:flex;flex-direction:column;gap:0.8rem;">
+ <div>
+ <div style="font-size:0.75rem;opacity:0.8;margin-bottom:0.3rem;">مُقدَّم إلى</div>
+ <div style="font-weight:900;font-size:1.05rem;">سعادة وزير البيئة والتغير المناخي</div>
+ </div>
+ <div>
+ <div style="font-size:0.75rem;opacity:0.8;margin-bottom:0.3rem;">مُعِدّ المقترح</div>
+ <div style="font-weight:700;">مكتب محميات الدولة الخارجية</div>
+ <div style="font-size:0.72rem;opacity:0.75;margin-top:0.2rem;">درجة السرية: عادي — للاستخدام الداخلي</div>
+ </div>
+ </div>
+
+ <!-- TOC -->
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.15);border-radius:10px;padding:1.3rem 1.8rem;margin-bottom:2rem;">
+ <div style="font-weight:900;color:var(--gold);font-size:0.95rem;margin-bottom:0.8rem;border-bottom:1px solid rgba(139,105,20,0.15);padding-bottom:0.5rem;"> فهرس المحتويات</div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.3rem 2rem;font-size:0.82rem;color:var(--text-mid);line-height:2;">
+ <div>1. المقدمة (الأهداف والنطاق)</div>
+ <div>2. الوضع الراهن والفجوة التنافسية</div>
+ <div>3. مبررات المقترح وفوائده</div>
+ <div>4. آلية التنفيذ المقترحة</div>
+ <div>5. الجهات المعنية والتنسيق</div>
+ <div>6. الوضع القانوني والامتثال</div>
+ <div>7. الموارد المطلوبة</div>
+ <div>8. التوصيات</div>
+ </div>
+ </div>
+
+ <!-- Section 1 -->
+ <div style="margin-bottom:2rem;">
+ <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:1rem;">
+ <div style="background:var(--gold);color:#fff;font-weight:900;font-size:0.85rem;padding:0.3rem 0.8rem;border-radius:6px;">1</div>
+ <h3 style="font-size:1.1rem;font-weight:900;color:var(--text-dark);">المقدمة</h3>
+ </div>
+ <p style="font-size:0.88rem;line-height:2;color:var(--text-mid);background:rgba(255,255,255,0.7);border-right:3px solid var(--gold);padding:1rem 1.2rem;border-radius:0 8px 8px 0;">
+ حرصاً على تطوير قنوات التواصل الرقمية وتعزيز جودة الخدمات المقدمة للمستفيدين، يتقدم مكتب محميات الدولة الخارجية بهذا المقترح بشأن إنشاء وتوثيق الحساب الرسمي لوزارة البيئة والتغير المناخي عبر منصة واتساب للأعمال، ليكون قناة تواصل معتمدة تربط المستفيدين مباشرةً بالإدارات والخدمات التابعة للوزارة.
+ </p>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem;">
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.12);border-radius:8px;padding:1rem;">
+ <div style="font-weight:700;color:var(--gold);font-size:0.82rem;margin-bottom:0.5rem;">1.1 أهداف المقترح</div>
+ <ul style="font-size:0.8rem;color:var(--text-mid);line-height:2;padding-right:1.2rem;">
+ <li>توفير قناة رسمية موثوقة للتواصل مع الجمهور</li>
+ <li>تسهيل الوصول للإدارات المختصة بشكل منظم</li>
+ <li>رفع كفاءة الاستجابة وتقليص وقت الانتظار</li>
+ <li>تعزيز الهوية الرقمية الرسمية للوزارة</li>
+ <li>دعم توجهات التحول الرقمي ورؤية قطر 2030</li>
+ </ul>
+ </div>
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.12);border-radius:8px;padding:1rem;">
+ <div style="font-weight:700;color:var(--gold);font-size:0.82rem;margin-bottom:0.5rem;">1.2 نطاق المقترح</div>
+ <ul style="font-size:0.8rem;color:var(--text-mid);line-height:2;padding-right:1.2rem;">
+ <li>توثيق الحساب والحصول على العلامة الزرقاء </li>
+ <li>ربط الإدارات بالحساب الرسمي الموحَّد</li>
+ <li>تفعيل الردود الآلية وروبوتات الدردشة</li>
+ <li>إطلاق القناة الرسمية للإشعارات والأخبار</li>
+ <li>تطوير آلية لتحويل الاستفسارات إلكترونياً</li>
+ </ul>
+ </div>
+ </div>
+ </div>
+
+ <!-- Section 2 -->
+ <div style="margin-bottom:2rem;">
+ <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:1rem;">
+ <div style="background:var(--gold);color:#fff;font-weight:900;font-size:0.85rem;padding:0.3rem 0.8rem;border-radius:6px;">2</div>
+ <h3 style="font-size:1.1rem;font-weight:900;color:var(--text-dark);">الوضع الراهن والفجوة التنافسية</h3>
+ </div>
+ <p style="font-size:0.88rem;line-height:2;color:var(--text-mid);margin-bottom:1rem;">
+ تمتلك الوزارة حضوراً فاعلاً على منصات التواصل الرئيسية، غير أن حسابها على واتساب لا يزال غير موثَّق رسمياً، مما يُشكّل فجوةً ملموسة مقارنةً بعدد من الجهات الحكومية في المنطقة.
+ </p>
+ <!-- Comparison table -->
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;margin-bottom:1rem;">
+ <div style="background:rgba(220,53,69,0.06);border:1px solid rgba(192,57,43,0.25);border-radius:8px;padding:1rem;">
+ <div style="font-weight:700;color:#c0392b;font-size:0.82rem;margin-bottom:0.5rem;"> الوضع الحالي</div>
+ <ul style="font-size:0.78rem;color:var(--text-mid);line-height:2;padding-right:1.2rem;">
+ <li>رقم هاتف فقط — بدون اسم الوزارة</li>
+ <li>صورة غير رسمية لا تعكس الهوية البصرية</li>
+ <li>خطر الانتحال — لا شيء يميّزه عن الحسابات المزيفة</li>
+ <li>لا يوجد رد آلي أو منظم</li>
+ </ul>
+ </div>
+ <div style="background:rgba(37,211,102,0.06);border:1px solid rgba(37,211,102,0.3);border-radius:8px;padding:1rem;">
+ <div style="font-weight:700;color:#1e8449;font-size:0.82rem;margin-bottom:0.5rem;"> بعد التوثيق</div>
+ <ul style="font-size:0.78rem;color:var(--text-mid);line-height:2;padding-right:1.2rem;">
+ <li>اسم الوزارة الرسمي + علامة التحقق الزرقاء</li>
+ <li>شعار الوزارة الرسمي بشكل احترافي</li>
+ <li>مصداقية عالية — المستفيد يتحقق من الجهة الرسمية</li>
+ <li>ردود آلية وقنوات إشعارات رسمية</li>
+ </ul>
+ </div>
+ </div>
+ <!-- Qatar gov table -->
+      <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.12);border-radius:8px;overflow:hidden;">
+        <div style="background:rgba(139,105,20,0.08);padding:0.6rem 1rem;font-weight:700;font-size:0.82rem;color:var(--gold);">واقع الجهات الحكومية القطرية على واتساب</div>
+        <table style="width:100%;border-collapse:collapse;font-size:0.78rem;">
+          <thead>
+            <tr style="background:rgba(139,105,20,0.05);">
+              <th style="padding:0.5rem 1rem;text-align:right;color:var(--text-light);font-weight:600;">الجهة الحكومية</th>
+              <th style="padding:0.5rem 0.8rem;text-align:center;color:var(--text-light);font-weight:600;">التوثيق</th>
+              <th style="padding:0.5rem 0.8rem;text-align:center;color:var(--text-light);font-weight:600;">القناة الرسمية</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-top:1px solid rgba(139,105,20,0.08);">
+              <td style="padding:0.5rem 1rem;">مكتب الاتصال الحكومي</td>
+              <td style="padding:0.5rem;text-align:center;color:#1e8449;">موثَّق</td>
+              <td style="padding:0.5rem;text-align:center;color:#1e8449;">نعم</td>
+            </tr>
+            <tr style="border-top:1px solid rgba(139,105,20,0.08);background:rgba(139,105,20,0.02);">
+              <td style="padding:0.5rem 1rem;">وزارة الأوقاف والشؤون الإسلامية</td>
+              <td style="padding:0.5rem;text-align:center;color:#c0392b;">غير موثَّق</td>
+              <td style="padding:0.5rem;text-align:center;color:#1e8449;">نعم</td>
+            </tr>
+            <tr style="border-top:1px solid rgba(139,105,20,0.08);">
+              <td style="padding:0.5rem 1rem;">وزارة العدل</td>
+              <td style="padding:0.5rem;text-align:center;color:#c0392b;">غير موثَّق</td>
+              <td style="padding:0.5rem;text-align:center;color:#1e8449;">نعم</td>
+            </tr>
+            <tr style="border-top:1px solid rgba(139,105,20,0.08);background:rgba(220,53,69,0.05);">
+              <td style="padding:0.5rem 1rem;font-weight:700;color:#c0392b;">وزارة البيئة والتغير المناخي — وزارتنا</td>
+              <td style="padding:0.5rem;text-align:center;color:#c0392b;font-weight:700;">غير موثَّق</td>
+              <td style="padding:0.5rem;text-align:center;color:#c0392b;font-weight:700;">لا</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+ <!-- Section 3 -->
+ <div style="margin-bottom:2rem;">
+ <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:1rem;">
+ <div style="background:var(--gold);color:#fff;font-weight:900;font-size:0.85rem;padding:0.3rem 0.8rem;border-radius:6px;">3</div>
+ <h3 style="font-size:1.1rem;font-weight:900;color:var(--text-dark);">مبررات المقترح وفوائده</h3>
+ </div>
+ <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.8rem;">
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.12);border-radius:8px;padding:1rem;text-align:center;">
+ <div style="font-size:1.5rem;margin-bottom:0.4rem;"></div>
+ <div style="font-weight:700;color:var(--gold);font-size:0.82rem;margin-bottom:0.5rem;">المصداقية والحماية</div>
+ <p style="font-size:0.75rem;color:var(--text-mid);line-height:1.8;">العلامة الزرقاء تُميّز الحساب عن المزيفة وتطمئن المستفيدين أنهم يتواصلون مع الجهة الرسمية</p>
+ </div>
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.12);border-radius:8px;padding:1rem;text-align:center;">
+ <div style="font-size:1.5rem;margin-bottom:0.4rem;"></div>
+ <div style="font-weight:700;color:var(--gold);font-size:0.82rem;margin-bottom:0.5rem;">الكفاءة التشغيلية</div>
+ <p style="font-size:0.75rem;color:var(--text-mid);line-height:1.8;">ردود آلية وChatbot لاختصار وقت الاستجابة، ورفع سقف الرسائل من 250 إلى عشرات الآلاف يومياً</p>
+ </div>
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.12);border-radius:8px;padding:1rem;text-align:center;">
+ <div style="font-size:1.5rem;margin-bottom:0.4rem;"></div>
+ <div style="font-weight:700;color:var(--gold);font-size:0.82rem;margin-bottom:0.5rem;">التوافق الوطني</div>
+ <p style="font-size:0.75rem;color:var(--text-mid);line-height:1.8;">يتوافق مع رؤية قطر 2030 في رقمنة الخدمات ويعزز مبادرات الحكومة الذكية</p>
+ </div>
+ </div>
+ </div>
+
+ <!-- Section 4 -->
+ <div style="margin-bottom:2rem;">
+ <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:1rem;">
+ <div style="background:var(--gold);color:#fff;font-weight:900;font-size:0.85rem;padding:0.3rem 0.8rem;border-radius:6px;">4</div>
+ <h3 style="font-size:1.1rem;font-weight:900;color:var(--text-dark);">آلية التنفيذ المقترحة</h3>
+ </div>
+ <div style="display:flex;flex-direction:column;gap:0.8rem;">
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.15);border-radius:8px;padding:1rem;display:flex;gap:1rem;align-items:flex-start;">
+ <div style="background:var(--gold);color:#fff;font-weight:900;font-size:0.9rem;padding:0.4rem 0.7rem;border-radius:6px;flex-shrink:0;">1</div>
+ <div>
+ <div style="font-weight:700;color:var(--text-dark);font-size:0.88rem;margin-bottom:0.3rem;">المرحلة الأولى: التوثيق الرسمي</div>
+ <p style="font-size:0.8rem;color:var(--text-mid);line-height:1.8;">الحصول على العلامة الزرقاء من Meta عبر مزود خدمة معتمد (BSP)، بالتنسيق مع هيئة تنظيم الاتصالات (CRA) ووزارة الاتصالات وتكنولوجيا المعلومات</p>
+ </div>
+ </div>
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.15);border-radius:8px;padding:1rem;display:flex;gap:1rem;align-items:flex-start;">
+ <div style="background:var(--gold);color:#fff;font-weight:900;font-size:0.9rem;padding:0.4rem 0.7rem;border-radius:6px;flex-shrink:0;">2</div>
+ <div>
+ <div style="font-weight:700;color:var(--text-dark);font-size:0.88rem;margin-bottom:0.3rem;">المرحلة الثانية: إطلاق القناة الرسمية</div>
+ <p style="font-size:0.8rem;color:var(--text-mid);line-height:1.8;">بعد اكتمال التوثيق، تُطلَق قناة واتساب رسمية للوزارة يشترك فيها المستفيدون لتلقي الإشعارات والأخبار الرسمية — على غرار ما نفّذه مكتب الاتصال الحكومي لوزارة الأوقاف.</p>
+ </div>
+ </div>
+ </div>
+ </div>
+
+ <!-- Section 5 — Stakeholders -->
+ <div style="margin-bottom:2rem;">
+ <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:1rem;">
+ <div style="background:var(--gold);color:#fff;font-weight:900;font-size:0.85rem;padding:0.3rem 0.8rem;border-radius:6px;">5</div>
+ <h3 style="font-size:1.1rem;font-weight:900;color:var(--text-dark);">الجهات المعنية والتنسيق</h3>
+ </div>
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.12);border-radius:8px;overflow:hidden;">
+ <table style="width:100%;border-collapse:collapse;font-size:0.8rem;">
+ <thead>
+ <tr style="background:rgba(139,105,20,0.08);">
+ <th style="padding:0.6rem 1rem;text-align:right;color:var(--gold);font-weight:700;">الجهة</th>
+ <th style="padding:0.6rem 1rem;text-align:right;color:var(--gold);font-weight:700;">الدور</th>
+ <th style="padding:0.6rem 1rem;text-align:right;color:var(--gold);font-weight:700;">الموقع</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr style="border-top:1px solid rgba(139,105,20,0.08);">
+ <td style="padding:0.55rem 1rem;font-weight:600;">هيئة تنظيم الاتصالات (CRA)</td>
+ <td style="padding:0.55rem 1rem;color:var(--text-mid);">الجهة التنظيمية — الإطار التنظيمي والموافقة</td>
+ <td style="padding:0.55rem 1rem;color:var(--blue-v);">cra.gov.qa</td>
+ </tr>
+ <tr style="border-top:1px solid rgba(139,105,20,0.08);background:rgba(139,105,20,0.02);">
+ <td style="padding:0.55rem 1rem;font-weight:600;">وزارة الاتصالات (MCIT)</td>
+ <td style="padding:0.55rem 1rem;color:var(--text-mid);">الإشراف على التحول الرقمي الحكومي</td>
+ <td style="padding:0.55rem 1rem;color:var(--blue-v);">mcit.gov.qa</td>
+ </tr>
+ <tr style="border-top:1px solid rgba(139,105,20,0.08);">
+ <td style="padding:0.55rem 1rem;font-weight:600;">مكتب الاتصال الحكومي</td>
+ <td style="padding:0.55rem 1rem;color:var(--text-mid);">تدشين القناة الرسمية وإطلاقها</td>
+ <td style="padding:0.55rem 1rem;color:var(--blue-v);"><a href="https://www.gco.gov.qa" target="_blank" style="color:var(--blue-v);text-decoration:none;">gco.gov.qa</a></td>
+ </tr>
+ <tr style="border-top:1px solid rgba(139,105,20,0.08);background:rgba(139,105,20,0.02);">
+ <td style="padding:0.55rem 1rem;font-weight:600;">شركة Meta (واتساب)</td>
+ <td style="padding:0.55rem 1rem;color:var(--text-mid);">منح التوثيق والعلامة الزرقاء عبر BSP</td>
+ <td style="padding:0.55rem 1rem;color:var(--blue-v);">business.whatsapp.com</td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+ </div>
+
+ <!-- Section 6 — Legal -->
+ <div style="margin-bottom:2rem;">
+ <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:1rem;">
+ <div style="background:var(--gold);color:#fff;font-weight:900;font-size:0.85rem;padding:0.3rem 0.8rem;border-radius:6px;">6</div>
+ <h3 style="font-size:1.1rem;font-weight:900;color:var(--text-dark);">الوضع القانوني والامتثال</h3>
+ </div>
+ <div style="background:rgba(37,211,102,0.05);border:1px solid rgba(37,211,102,0.2);border-radius:8px;padding:1rem 1.3rem;margin-bottom:1rem;">
+ <div style="font-weight:700;color:#1e8449;font-size:0.88rem;margin-bottom:0.4rem;"> خلاصة: واتساب بزنس قانوني ومتاح بالكامل في قطر</div>
+ <div style="font-size:0.8rem;color:var(--text-mid);display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+ <span>هيئة تنظيم الاتصالات ← تضع الإطار التنظيمي</span>
+ <span style="color:var(--gold);">←</span>
+ <span>Meta تمنح التوثيق</span>
+ <span style="color:var(--gold);">←</span>
+ <span>مزود الخدمة المعتمد (BSP) هو الجسر التنفيذي</span>
+ </div>
+ </div>
+ <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.8rem;">
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.12);border-radius:8px;padding:1rem;">
+ <div style="font-weight:700;color:var(--gold);font-size:0.78rem;margin-bottom:0.4rem;">1. وضع الإطار التنظيمي</div>
+ <p style="font-size:0.75rem;color:var(--text-mid);line-height:1.8;">CRA تحدد قواعد الاتصالات الرقمية بما فيها واتساب للأغراض المؤسسية. الاستخدام متوافق تماماً مع اللوائح.</p>
+ </div>
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.12);border-radius:8px;padding:1rem;">
+ <div style="font-weight:700;color:var(--gold);font-size:0.78rem;margin-bottom:0.4rem;">2. اشتراطات الامتثال</div>
+ <p style="font-size:0.75rem;color:var(--text-mid);line-height:1.8;">الحصول على موافقة المستفيد (Opt-in) قبل إرسال الرسائل. الرسائل والصور والفيديو متاحة؛ مكالمات VoIP محظورة.</p>
+ </div>
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.12);border-radius:8px;padding:1rem;">
+ <div style="font-weight:700;color:var(--gold);font-size:0.78rem;margin-bottom:0.4rem;">3. التنسيق الحكومي</div>
+ <p style="font-size:0.75rem;color:var(--text-mid);line-height:1.8;">يُنصح بإحاطة CRA علماً بالمشروع قبل الإطلاق مما يعزز المصداقية ويضمن التوافق مع الاستراتيجية الرقمية.</p>
+ </div>
+ </div>
+ </div>
+
+ <!-- Section 7 — Resources -->
+ <div style="margin-bottom:2rem;">
+ <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:1rem;">
+ <div style="background:var(--gold);color:#fff;font-weight:900;font-size:0.85rem;padding:0.3rem 0.8rem;border-radius:6px;">7</div>
+ <h3 style="font-size:1.1rem;font-weight:900;color:var(--text-dark);">الموارد المطلوبة</h3>
+ </div>
+ <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.8rem;">
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.12);border-radius:8px;padding:1rem;">
+ <div style="font-size:1.2rem;margin-bottom:0.4rem;"></div>
+ <div style="font-weight:700;color:var(--gold);font-size:0.82rem;margin-bottom:0.4rem;">المتطلبات التقنية</div>
+ <ul style="font-size:0.75rem;color:var(--text-mid);line-height:2;padding-right:1.1rem;">
+ <li>رقم هاتف مخصص للوزارة</li>
+ <li>اشتراك BSP معتمد</li>
+ <li>بنية تحتية لإدارة المحادثات</li>
+ </ul>
+ </div>
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.12);border-radius:8px;padding:1rem;">
+ <div style="font-size:1.2rem;margin-bottom:0.4rem;"></div>
+ <div style="font-weight:700;color:var(--gold);font-size:0.82rem;margin-bottom:0.4rem;">المتطلبات البشرية</div>
+ <ul style="font-size:0.75rem;color:var(--text-mid);line-height:2;padding-right:1.1rem;">
+ <li>فريق إدارة القناة (2–3 موظفين)</li>
+ <li>4 مستخدمين مدرّبين من كل إدارة</li>
+ <li>مسؤول تقني لصيانة المنصة</li>
+ </ul>
+ </div>
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.12);border-radius:8px;padding:1rem;">
+ <div style="font-size:1.2rem;margin-bottom:0.4rem;"></div>
+ <div style="font-weight:700;color:var(--gold);font-size:0.82rem;margin-bottom:0.4rem;">المتطلبات الإجرائية</div>
+ <ul style="font-size:0.75rem;color:var(--text-mid);line-height:2;padding-right:1.1rem;">
+ <li>موافقة CRA وMCIT</li>
+ <li>سياسة داخلية لإدارة المحادثات</li>
+ <li>بروتوكول الردود الرسمية</li>
+ </ul>
+ </div>
+ </div>
+ </div>
+
+ <!-- Section 8 — Recommendations -->
+ <div style="margin-bottom:2rem;">
+ <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:1rem;">
+ <div style="background:var(--gold);color:#fff;font-weight:900;font-size:0.85rem;padding:0.3rem 0.8rem;border-radius:6px;">8</div>
+ <h3 style="font-size:1.1rem;font-weight:900;color:var(--text-dark);">التوصيات</h3>
+ </div>
+ <div style="background:rgba(255,255,255,0.85);border:1px solid rgba(139,105,20,0.15);border-radius:10px;padding:1.3rem 1.8rem;">
+ <p style="font-size:0.85rem;color:var(--text-mid);margin-bottom:1rem;line-height:1.8;">بناءً على ما تقدّم، تُوصي إدارة العلاقات بوزارة البيئة والتغير المناخي بما يلي:</p>
+ <ol style="font-size:0.82rem;color:var(--text-mid);line-height:2.2;padding-right:1.4rem;">
+ <li>الموافقة الكريمة على مبدأ توثيق الحساب الرسمي وإطلاق القناة الرسمية على واتساب</li>
+ <li>تكليف إدارة العلاقات بالتنسيق مع CRA وMCIT لاستيفاء المتطلبات التنظيمية</li>
+ <li>تشكيل فريق عمل متخصص لإدارة القناة والرد وفق بروتوكول واضح ومعتمد</li>
+ <li>توفير رقم واتساب موثَّق وتدريب 4 مستخدمين من كل إدارة على المنظومة الجديدة</li>
+ <li>إطلاق القناة الرسمية عبر مكتب الاتصال الحكومي لضمان أقصى انتشار ومصداقية</li>
+ </ol>
+ </div>
+ </div>
+
+ <!-- Footer signature -->
+ <div style="display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,rgba(139,105,20,0.08),rgba(201,168,76,0.05));border:1px solid rgba(139,105,20,0.2);border-radius:10px;padding:1rem 1.5rem;flex-wrap:wrap;gap:1rem;">
+ <div>
+ <div style="font-size:0.75rem;color:var(--text-light);">مُعِدّ المقترح</div>
+ <div style="font-weight:700;color:var(--text-dark);font-size:0.9rem;">مكتب محميات الدولة الخارجية</div>
+ <div style="font-size:0.72rem;color:var(--text-light);margin-top:0.2rem;">وزارة البيئة والتغير المناخي — دولة قطر</div>
+ </div>
+ <div style="text-align:left;">
+ <div style="font-size:0.75rem;color:var(--text-light);">تاريخ الإعداد</div>
+ <div style="font-weight:700;color:var(--gold);font-size:0.95rem;">مايو 2026</div>
+ 
+ </div>
+ </div>
+
+ </div>
+</section>
+
+<script>
+function show(id,btn){
+ document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+ document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ btn.classList.add('active');
+ if(id==='s3') initChat();
+}
+
+let chatDone=false;
+const flows=[
+ [
+ {r:'out',t:'مرحباً، أريد الاستفسار عن تصريح بيئي',d:0},
+ {r:'typing',d:900},
+ {r:'in',d:1700,h:'<div>مرحباً بك في وزارة البيئة </div><div style="margin-top:.22rem">كيف يمكنني مساعدتك؟</div><div class="qrs"><button class="qr" onclick="nf(this,1)"> تصاريح بيئية</button><button class="qr" onclick="nf(this,1)"> المحميات الطبيعية</button><button class="qr" onclick="nf(this,1)"> البلاغات البيئية</button><button class="qr" onclick="nf(this,1)"> موظف</button></div>'},
+ ],
+ [
+ {r:'out',t:'تصاريح بيئية',d:0},
+ {r:'typing',d:700},
+ {r:'in',d:1400,h:'<div>ما نوع التصريح؟</div><div class="qrs"><button class="qr" onclick="nf(this,2)"> منشأة صناعية</button><button class="qr" onclick="nf(this,2)"> أنشطة بحرية</button><button class="qr" onclick="nf(this,2)"> قطع أشجار</button></div>'},
+ ],
+ [
+ {r:'out',t:'منشأة صناعية',d:0},
+ {r:'typing',d:700},
+ {r:'in',d:1400,h:'<div>يمكنك تقديم طلبك مباشرةً:</div><div class="msg-link"> mme.gov.qa/permits/industrial</div><div style="font-size:.54rem;color:#888;margin-top:.2rem">⏱ يُعالَج الطلب خلال 5-10 أيام عمل</div><div class="qrs"><button class="qr" onclick="nf(this,3)"> موظف</button><button class="qr" onclick="nf(this,3)"> رجوع</button></div>'},
+ ],
+ [
+ {r:'out',t:'تواصل مع موظف',d:0},
+ {r:'typing',d:800},
+ {r:'in',d:1500,h:'<div>تم تحويلك لمتخصص في إدارة التصاريح </div><div style="color:#128C7E;font-weight:600;margin-top:.2rem">سيتواصل معك خلال دقائق...</div><div style="font-size:.52rem;color:#888;margin-top:.18rem">⏰ الأحد–الخميس 7:30 ص – 2:30 م</div>'},
+ ],
+];
+
+function initChat(){
+ if(chatDone)return; chatDone=true;
+ render(flows[0],document.getElementById('chatMsgs')); hilite(0);
+}
+function render(flow,c){
+ flow.forEach(item=>{
+ setTimeout(()=>{
+ const old=document.getElementById('typ');
+ if(old)old.remove();
+ if(item.r==='typing'){
+ const t=document.createElement('div');
+ t.className='typing';t.id='typ';
+ t.innerHTML='<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+ c.appendChild(t);
+ }else{
+ const m=document.createElement('div');
+ m.className='msg msg-'+(item.r==='out'?'out':'in');
+ m.innerHTML=(item.h||item.t)+'<div class="msg-time'+(item.r==='out'?' out':'')+'">9:41 </div>';
+ c.appendChild(m);
+ }
+ document.getElementById('chatArea').scrollTop=9999;
+ },item.d);
+ });
+}
+function nf(btn,step){
+ document.querySelectorAll('.qr').forEach(q=>q.style.pointerEvents='none');
+ btn.classList.add('sel'); hilite(step);
+ render(flows[step],document.getElementById('chatMsgs'));
+}
+function hilite(i){
+ document.querySelectorAll('.flow-step').forEach((s,idx)=>s.classList.toggle('active',idx===i));
+}
+</script>
+
+
+
+</body>
+</html>
